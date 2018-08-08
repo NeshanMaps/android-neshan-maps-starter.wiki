@@ -11,7 +11,7 @@
 
 توضیح نحوه استفاده از این وب‌سرویس را می‌توانید از [اینجا](https://developers.neshan.org/api/guides/reverse-geocoding/) مطالعه کنید.
 
-در این پروژه فرض می‌کنیم می‌خواهیم آدرس مکانی با اطلاعات موقعیت جغرافیایی زیر را به دست آوریم:
+اگر بخواهیم آدرس موقعیت جغرافیایی زیر را به دست آوریم:
 
 <div dir=ltr>
 35.702918, 51.340880
@@ -24,5 +24,512 @@
 [https://api.neshan.org/v1/reverse?lat=35.702918&lng=51.340880](https://api.neshan.org/v1/reverse?lat=35.702918&lng=51.340880)
 
 </div>
+
+پاسخ دریافت شده از سمت سرور:
+
+<div dir=ltr>
+
+```json
+{
+	"neighbourhood": "طرشت",
+	"address": "عزیزی، نزدیک به سلطان محمدی",
+	"municipality_zone": "2",
+	"in_traffic_zone": false,
+	"in_odd_even_zone": false,
+	"city": "تهران",
+	"state": "تهران"
+}
+```
+
+</div>
+
+<br>
+
+در این پروژه می‌خواهیم آدرس نقطه‌ای که بر روی نقشه با لمس طولانی مشخص می‌کنیم را از وب‌سرویس «دریافت آدرس از روی موقعیت» به دست آوریم و این آدرس را در یک Bottom sheet نمایش دهیم.
+
+<br>
+<br>
+
+* `reverse_bottom_sheet.xml` : 
+
+این فایل رابط کاربری Bottom sheet ای است که بر روی آن محله و آدرس یک نقطه نمایش داده خواهد شد.
+
+<div dir=ltr>
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<android.support.v7.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="8dp"
+    android:layout_marginEnd="8dp"
+    android:clickable="true"
+    android:focusable="true"
+    app:cardElevation="8dp"
+    app:cardCornerRadius="8dp"
+    app:behavior_hideable="false"
+    app:behavior_peekHeight="0dp"
+    app:layout_behavior="android.support.design.widget.BottomSheetBehavior"
+    android:fitsSystemWindows="true"
+    android:layoutDirection="ltr">
+
+    <android.support.constraint.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="محله"
+            android:textSize="16sp"
+            android:fontFamily="@font/iran_sans_bold"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"/>
+
+        <TextView
+            android:id="@+id/details"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:text="آدرس"
+            android:textSize="14sp"
+            android:fontFamily="@font/iran_sans"
+            android:textDirection="rtl"
+            app:layout_constraintTop_toBottomOf="@id/title"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"/>
+
+
+    </android.support.constraint.ConstraintLayout>
+
+</android.support.v7.widget.CardView>
+```
+
+</div>
+
+<br>
+<br>
+
+* `activity_api_retrofit.xml`:
+
+در این فایل که رابط‌ کاربری کلی این بخش از پروژه است، علاوه بر المان نقشه نشان، Bottom sheetای که در فایل قبلی تعریف شده بود نیز include شده است.
+
+<div dir=ltr>
+
+```java
+<?xml version="1.0" encoding="utf-8"?>
+<android.support.design.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".activity.APIRetrofit">
+
+    <org.neshan.ui.MapView
+        android:id="@+id/map"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+
+    <!--reverse bottom sheet-->
+    <include
+        android:id="@+id/reverse_bottom_sheet_include"
+        layout="@layout/reverse_bottom_sheet" />
+
+
+</android.support.design.widget.CoordinatorLayout>
+```
+
+</div>
+
+
+<br>
+<br>
+
+* `build.gradle (Module: app)`: 
+
+برای استفاده از کتابخانه Retrofit دو خط زیر را به لیست وابستگی‌های پروژه در این فایل اضافه می‌کنیم.
+
+<div dir=ltr>
+
+```gradle
+    implementation 'com.squareup.retrofit2:retrofit:2.3.0'
+    implementation 'com.squareup.retrofit2:converter-gson:2.3.0'
+```
+
+</div>
+
+<br>
+<br>
+
+* `AndroidManifest.xml` : 
+
+برای استفاده از وب‌سرویس‌ها، دسترسی اینترنت را به لیست دسترسی‌های اپلیکیشن خود در این فایل اضافه کنید:
+
+<div dir=ltr>
+
+```xml
+ <uses-permission android:name="android.permission.INTERNET" />
+```
+
+</div>
+
+<br>
+<br>
+
+* `NeshanAddress.java` : 
+
+در این مرحله، مدل داده پاسخ سرور را می‌سازیم. دو نوع پاسخ ممکن است از سمت سرور دریافت شود، یک نمونه آن - زمانی که وب‌سرویس به درستی می‌تواند آدرس موقعیت جغرافیایی مورد نظر را به دست آورد. حالت دیگری نیز وجود دارد که وب‌سرویس  نمی‌تواند آدرس مناسبی برای محل مورد نظر ما پیدا کند.
+فرض کنید درخواست ما درخواست زیر باشد:
+
+<div dir=ltr>
+
+[https://api.neshan.org/v1/reverse?lat=34.359564&lng=53.966197](https://api.neshan.org/v1/reverse?lat=34.359564&lng=53.966197)
+
+</div>
+
+در این حالت پاسخ سرور به صورت زیر است:
+
+<div dir=ltr>
+
+```json
+{
+	"status": "ERROR",
+	"code": 404,
+	"message": "Requested location not found."
+}
+```
+
+</div>
+
+برای این که هر دو حالت پاسخ‌های سرور را بتوانیم مدیریت کنیم، مدلی میسازیم که تمامی متغیرهای مربوط به هر دو پاسخ را داشته باشد.
+
+در این کلاس، ابتدا تمامی متغیرهای مربوط به پاسخ در هر دو حالت تعریف شده است و سپس برای هر حالت یک متد سازنده تعریف شده است. تمامی متدهای setter و getter نیز تعریف شده اند.
+
+<div dir=ltr>
+
+```java
+package org.neshan.sample.starter.model;
+
+import com.google.gson.annotations.SerializedName;
+
+public class NeshanAddress {
+
+    // when address is found
+    @SerializedName("neighbourhood")
+    private String neighbourhood;
+    @SerializedName("address")
+    private String address;
+    @SerializedName("municipality_zone")
+    private String municipality_zone;
+    @SerializedName("in_traffic_zone")
+    private Boolean in_traffic_zone;
+    @SerializedName("in_odd_even_zone")
+    private Boolean in_odd_even_zone;
+    @SerializedName("city")
+    private String city;
+    @SerializedName("state")
+    private String state;
+
+    // when address is not found
+    @SerializedName("status")
+    private String status;
+    @SerializedName("code")
+    private Integer code;
+    @SerializedName("message")
+    private String message;
+
+
+    public NeshanAddress(String neighbourhood, String address, String municipality_zone, Boolean in_traffic_zone, Boolean in_odd_even_zone, String city, String state) {
+        this.neighbourhood = neighbourhood;
+        this.address = address;
+        this.municipality_zone = municipality_zone;
+        this.in_traffic_zone = in_traffic_zone;
+        this.in_odd_even_zone = in_odd_even_zone;
+        this.city = city;
+        this.state = state;
+    }
+
+    public NeshanAddress(String status, Integer code, String message) {
+        this.status = status;
+        this.code = code;
+        this.message = message;
+    }
+
+    public String getNeighbourhood() {
+        return neighbourhood;
+    }
+
+    public void setNeighbourhood(String neighbourhood) {
+        this.neighbourhood = neighbourhood;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
+    }
+
+    public String getMunicipality_zone() {
+        return municipality_zone;
+    }
+
+    public void setMunicipality_zone(String municipality_zone) {
+        this.municipality_zone = municipality_zone;
+    }
+
+    public Boolean getIn_traffic_zone() {
+        return in_traffic_zone;
+    }
+
+    public void setIn_traffic_zone(Boolean in_traffic_zone) {
+        this.in_traffic_zone = in_traffic_zone;
+    }
+
+    public Boolean getIn_odd_even_zone() {
+        return in_odd_even_zone;
+    }
+
+    public void setIn_odd_even_zone(Boolean in_odd_even_zone) {
+        this.in_odd_even_zone = in_odd_even_zone;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public void setCity(String city) {
+        this.city = city;
+    }
+
+    public String getState() {
+        return state;
+    }
+
+    public void setState(String state) {
+        this.state = state;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public Integer getCode() {
+        return code;
+    }
+
+    public void setCode(Integer code) {
+        this.code = code;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+}
+```
+
+</div>
+
+<br>
+<br>
+
+* `RetrofitClientInstance.java`:
+
+برای انجام درخواست‌های تحت شبکه به یک REST API با استفاده از Retrofit، با استفاده از کلاس `Retrofit.Builder` یک شی از می‌سازیم و `BASE_URL` - که آدرس پایه وب‌سرویس است را به آن می‌دهیم.
+
+<div dir=ltr>
+
+```java
+package org.neshan.sample.starter.network;
+
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
+
+public class RetrofitClientInstance {
+
+    private static Retrofit retrofit;
+    private static final String BASE_URL = "https://api.neshan.org/v1/";
+
+    public static Retrofit getRetrofitInstance() {
+        if (retrofit == null) {
+            retrofit = new retrofit2.Retrofit.Builder()
+                    .baseUrl(BASE_URL)
+                    .addConverterFactory(GsonConverterFactory.create())
+                    .build();
+        }
+        return retrofit;
+    }
+}
+```
+
+</div>
+
+<br>
+<br>
+
+* `GetDataService.java`:
+
+نقاط پایانی (درخواست‌های مختلف به وب‌سرویس‌های مختلف نشان) را در این interface تعریف می‌کنیم.
+
+در تعریف هر نقطه پایانی (Endpoint)، در خط اول کلید API خود را در سرآمد درخواست قرار داده‌ایم. در خط دوم مشخص کرده‌ایم که درخواست از نوع GET است. در خط سوم، نام متد، مقدار بازگشتی آن - که از نوع مدل داده‌ای است که در مراحل قبل ساختیم - و ورودی متد - که آدرسی کامل درخواست ما است - را می‌دهیم.
+
+<div dir=ltr>
+
+```java
+package org.neshan.sample.starter.network;
+
+import org.neshan.sample.starter.model.NeshanAddress;
+
+import retrofit2.Call;
+import retrofit2.http.GET;
+import retrofit2.http.Headers;
+import retrofit2.http.Url;
+
+public interface GetDataService {
+
+    // TODO: replace "YOUR_API_KEY" with your api key
+    @Headers("Api-Key: YOUR_API_KEY")
+    @GET
+    Call<NeshanAddress> getNeshanAddress(@Url String url);
+}
+```
+
+</div>
+
+<br>
+<br>
+
+* `APIRetrofit.java`:
+
+<div dir=ltr>
+
+```java
+    // Result of reverseGeocoding
+    private NeshanAddress neshanAddress;
+
+    // a bottomsheet to show address on
+    private View reverseBottomSheetView;
+    private BottomSheetBehavior reverseBottomSheetBehavior;
+
+    //ui elements in bottom sheet
+    private TextView addressTitle;
+    private TextView addressDetails;
+```
+
+</div>
+
+<br>
+
+<div dir=ltr>
+
+```java
+    // Initializing layout references (views, map and map events)
+    private void initLayoutReferences() {
+        // Initializing views
+        initViews();
+        // Initializing mapView element
+        initMap();
+
+        // when long clicked on map, a marker is added in clicked location
+        // MapEventListener gets all events on map, including single tap, double tap, long press, etc
+        // we should check event type by calling getClickType() on mapClickInfo (from ClickData class)
+        map.setMapEventListener(new MapEventListener(){
+            @Override
+            public void onMapClicked(ClickData mapClickInfo){
+                super.onMapClicked(mapClickInfo);
+                if(mapClickInfo.getClickType() == ClickType.CLICK_TYPE_LONG) {
+                    // by calling getClickPos(), we can get position of clicking (or tapping)
+                    LngLat clickedLocation = mapClickInfo.getClickPos();
+                    // addMarker adds a marker (pretty self explanatory :D) to the clicked location
+                    addMarker(clickedLocation);
+
+                    //calling NeshanReverseAPI to get address of a location and showing it on a bottom sheet
+                    neshanReverseAPI(clickedLocation);
+                }
+            }
+        });
+    }
+```
+
+</div>
+
+<div dir=ltr>
+
+```java
+    // We use findViewByID for every element in our layout file here
+    private void initViews(){
+        map = findViewById(R.id.map);
+
+        // UI elements in bottom sheet
+        addressTitle = findViewById(R.id.title);
+        addressDetails = findViewById(R.id.details);
+
+        reverseBottomSheetView = findViewById(R.id.reverse_bottom_sheet_include);
+        reverseBottomSheetBehavior = BottomSheetBehavior.from(reverseBottomSheetView);
+        // bottomsheet is collapsed at first
+        reverseBottomSheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+    }
+```
+
+</div>
+
+<br>
+
+<div dir=ltr>
+
+```java
+    private void neshanReverseAPI(LngLat loc) {
+        GetDataService retrofitService = RetrofitClientInstance.getRetrofitInstance().create(GetDataService.class);
+        String requestURL = "https://api.neshan.org/v1/reverse?lat=" + loc.getY() + "&lng=" + loc.getX();
+        final String latLngAddr = String.format("%.6f", loc.getY()) + "," + String.format("%.6f", loc.getX());
+
+        Call<NeshanAddress> call = retrofitService.getNeshanAddress(requestURL);
+        call.enqueue(new Callback<NeshanAddress>() {
+            @Override
+            public void onResponse(Call<NeshanAddress> call, Response<NeshanAddress> response) {
+                Log.d("neshanAddress", response.body().getAddress());
+                if (response.code() == 200) {
+                    if (response.body().getCode() == null) {
+                        // if code is null in answer. By checking 2 kind of answers
+                        neshanAddress = response.body();
+                        addressTitle.setText(neshanAddress.getNeighbourhood());
+                        addressDetails.setText(neshanAddress.getAddress());
+                    } else {
+                        addressTitle.setText("آدرس نامشخص");
+                        addressDetails.setText(latLngAddr);
+                    }
+                }
+
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        Log.d("neshanAddress", "expanded");
+                        reverseBottomSheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+                    }
+                });
+            }
+
+            @Override
+            public void onFailure(Call<NeshanAddress> call, Throwable t) {
+                Log.d("neshanAddress", "failure");
+            }
+        });
+    }
+```
+
+</div>
+
+
 
 </div>
