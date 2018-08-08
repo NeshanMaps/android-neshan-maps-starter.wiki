@@ -498,6 +498,16 @@ public interface GetDataService {
 
 <br>
 
+در اینجا ابتدا یک `GetDataService` ساخته می‌شود.
+
+سپس آدرس درخواست را با استفاده از آرگومان ورودی این متد به دست آمده است.
+
+می‌خواهیم برای مکان‌هایی که آدرس آن‌ها به درستی به دست نیامده است، lat و lon آن‌ها را تا ۶ رقم بعد از ممیز نمایش دهیم. در خط سوم رشته مربوطه برای این کار آماده شده است.
+
+برای اجرای یک درخواست، متدی که برای آن درخواست در `GetDataService` نوشته شده است صدا زده شده است و خروجی آن در متغیر `call` ذخیره می‌شود. برای بررسی پاسخ دریافتی از سرور، بر روی این متغیر متد `enqueue` صدا زده می‌شود. یک `Callback<NeshanAddress>` جدید به عنوان ورودی به آن داده می‌شود و دو متد `onResponse` و `onFailure` در آن Override می‌شود.
+
+در متد `onResponse` بررسی می‌شود که اگر کد پاسخ برابر با ۲۰۰ باشد (پاسخ درستی از سمت سرور دریافت شود)، اگر در بدنه پاسخ code وجود نداشته باشد، یعنی حالت اول پاسخ که آدرس به درستی به دست آمده است رخ داده است. در این حالت، اطلاعات محله و آدرس در Bottom sheet نمایش داده می‌شود. در صورتی که code در بدنه پیام وجود داشته باشد، حالتی رخ داده است که آدرس به درستی به دست نیامده است. در این حالت در Bottom sheet عبارت «آدرس نامشخص» و طول و عرض جغرافیایی آن نوشته می‌شود.
+
 <div dir=ltr>
 
 ```java
@@ -522,14 +532,6 @@ public interface GetDataService {
                         addressDetails.setText(latLngAddr);
                     }
                 }
-
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        Log.d("neshanAddress", "expanded");
-                        reverseBottomSheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED);
-                    }
-                });
             }
 
             @Override
