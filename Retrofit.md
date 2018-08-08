@@ -412,6 +412,12 @@ public interface GetDataService {
 
 * `APIRetrofit.java`:
 
+آدرس دریافت شده از یک موقعیت توسط وب سرویس، در متغیر `neshanAddress` ذخیره می‌شود.
+
+`reverseBottomSheetView` و `reverseBottomSheetBehavior` جهت ارتباط با Bottom sheet هستند.
+
+در ادامه نیز المان‌های رابط کاربری که در Bottom sheet وجود دارد تعریف شده است.
+
 <div dir=ltr>
 
 ```java
@@ -430,6 +436,8 @@ public interface GetDataService {
 </div>
 
 <br>
+
+هنگامی که بر روی نقشه لمس طولانی شود، بعد از صدا زدن متد `addMarker` - برای اضافه شدن یک نشانگر به موقعیت لمس شده - متد `neshanReverseAPI` صدا زده می‌شود. این متد آدرس موقعیت کلیک شده را دریافت کرده و در Bottom sheet نمایش می‌دهد. این متد در ادامه توضیح داده خواهد شد.
 
 <div dir=ltr>
 
@@ -463,6 +471,10 @@ public interface GetDataService {
 ```
 
 </div>
+
+در اینجا، علاوه بر دریافت المان نقشه، المان‌های موجود در Bottom sheet نیز دریافت می‌شود.
+
+در ادامه خود Bottom sheet دریافت شده و رفتار آن در متغیر `reverseBottomSheetBehavior` ذخیره می‌شود. حالت ابتدایی آن نیز `STATE_EXPANDED` تعریف شده است.
 
 <div dir=ltr>
 
