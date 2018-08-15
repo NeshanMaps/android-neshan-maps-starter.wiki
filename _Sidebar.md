@@ -17,5 +17,6 @@
 * [Retrofit](https://github.com/NeshanMaps/android-neshan-maps-starter/wiki/Retrofit)
 * [Volley](https://github.com/NeshanMaps/android-neshan-maps-starter/wiki/Volley)
 * [OkHttp](https://github.com/NeshanMaps/android-neshan-maps-starter/wiki/OkHttp)
+* [کش‌کردن نقشه](https://github.com/NeshanMaps/android-neshan-maps-starter/wiki/%DA%A9%D8%B4-%DA%A9%D8%B1%D8%AF%D9%86-%D9%86%D9%82%D8%B4%D9%87)
 
 </div>
