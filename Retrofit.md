@@ -348,6 +348,8 @@ public class NeshanAddress {
 
 برای انجام درخواست‌های تحت شبکه به یک REST API با استفاده از Retrofit، با استفاده از کلاس `Retrofit.Builder` یک شی از می‌سازیم و `BASE_URL` - که آدرس پایه وب‌سرویس است را به آن می‌دهیم.
 
+توضیحات مربوط به پین‌کردن کلید عمومی را در بخش **Public Key Pinnig** از این آموزش می‌توانید مطالعه کنید.
+
 <div dir=ltr>
 
 ```java
@@ -362,10 +364,22 @@ public class RetrofitClientInstance {
     private static final String BASE_URL = "https://api.neshan.org/v1/";
 
     public static Retrofit getRetrofitInstance() {
+        // creating a CertificatePinner object and adding public key of neshan.org to it
+        CertificatePinner certPinner = new CertificatePinner.Builder()
+                .add("*.neshan.org",
+                        "sha256/Cyg7e5STKgZCwdABdPZlqO5lQWSE0KbWr624HoIUuUc=")
+                .build();
+
+        // adding the created certPinner to OkHttpClient
+        OkHttpClient client = new OkHttpClient.Builder()
+                .certificatePinner(certPinner)
+                .build();
+
         if (retrofit == null) {
             retrofit = new retrofit2.Retrofit.Builder()
                     .baseUrl(BASE_URL)
                     .addConverterFactory(GsonConverterFactory.create())
+                    .client(client)
                     .build();
         }
         return retrofit;
@@ -543,6 +557,106 @@ public interface GetDataService {
 ```
 
 </div>
+
+<br>
+
+
+***
+
+**Certificate Pinning (Public Key Pinning)**
+
+
+برای افزایش امنیت در هنگام استفاده از وب‌سرویس‌ها و جلوگیری از حملات مرد میانی، می‌توان از Certificate Pinning استفاده کرد.
+با پیاده‌سازی Certificate Pinning می‌توان تعیین کرد که اولین مقصدی که درخواست کلاینت (تلفن همراهی که وب‌سرویس از آنجا درخواست شده است) یک سرور با یک کلید عمومی یا یک certificate خاص باشد و در غیر این صورت، وب‌سرویس صدا زده نشود.
+
+1. **به دست آوردن کلید عمومی سرور نشان**
+
+برای به دست آوردن کلید عمومی سرور نشان، دستورات زیر را در یک فایل با پسوند sh. ذخیره کنید.
+
+
+<div dir=ltr>
+
+```bash
+#!/bin/bash
+
+certs=`openssl s_client -servername $1 -host $1 -port 443 -showcerts </dev/null 2>/dev/null | sed -n '/Certificate chain/,/Server certificate/p'`
+
+rest=$certs
+while [[ "$rest" =~ '-----BEGIN CERTIFICATE-----' ]]
+do
+ cert="${rest%%-----END CERTIFICATE-----*}-----END CERTIFICATE-----"
+ rest=${rest#*-----END CERTIFICATE-----}
+
+ echo `echo "$cert" | grep 's:' | sed 's/.*s:\(.*\)/\1/'`
+
+ echo "$cert" | openssl x509 -pubkey -noout | 
+     openssl rsa -pubin -outform der 2>/dev/null | 
+     openssl dgst -sha256 -binary | openssl enc -base64
+done
+```
+
+</div>
+
+<br>
+
+وقتی این فایل bash را با ورودی neshan.org اجرا کنید نتیجه زیر را مشاهده می‌کنید:
+
+<div dir=ltr>
+
+```bash
+./getPublicKey.sh neshan.org
+/C=US/CN=*.neshan.org
+Cyg7e5STKgZCwdABdPZlqO5lQWSE0KbWr624HoIUuUc=
+/C=PL/O=Unizeto Technologies S.A./OU=Certum Certification Authority/CN=Certum Domain Validation CA SHA2
+S4AbJNGvyS57nzJwv8sPMUML8VHSqH1vbiBftdPcErI=
+/C=PL/O=Unizeto Technologies S.A./OU=Certum Certification Authority/CN=Certum Trusted Network CA
+qiYwp7YXsE0KKUureoyqpQFubb5gSDeoOoVxn6tmfrU=
+/C=PL/O=Unizeto Sp. z o.o./CN=Certum CA
+lzasOyXRbEWkVBipZFeBVkgKjMQ0VB3cXdWSMyKYaN4=
+```
+
+</div>
+
+رشته `Cyg7e5STKgZCwdABdPZlqO5lQWSE0KbWr624HoIUuUc=` کلید عمومی سرور neshan.org است که در ادامه از آن برای certificate pinning استفاده خواهد شد.
+
+<br>
+
+2. **پین کردن کلید عمومی در فایل `RetrofitClientInstance.java`** 
+
+
+از آن‌جایی که کلاینت Retrofit بر پایه OkHttp نوشته می‌شود، برای Certificate Pinning، مشابه آن‌چه در 
+[صفحه ویکی OkHttp](https://github.com/NeshanMaps/android-neshan-maps-starter/wiki/OkHttp)
+ گفته شده است، یک شی `OkHttpClient` ساخته شده و در نهایت با صدا زدن متد `client` بر روی شی `retrofit`، کلاینت OkHttp ساخته شده به کلاینت Retrofit داده می‌شود.
+
+
+<div dir=ltr>
+
+```java
+    public static Retrofit getRetrofitInstance() {
+        // creating a CertificatePinner object and adding public key of neshan.org to it
+        CertificatePinner certPinner = new CertificatePinner.Builder()
+                .add("*.neshan.org",
+                        "sha256/Cyg7e5STKgZCwdABdPZlqO5lQWSE0KbWr624HoIUuUc=")
+                .build();
+
+        // adding the created certPinner to OkHttpClient
+        OkHttpClient client = new OkHttpClient.Builder()
+                .certificatePinner(certPinner)
+                .build();
+
+        if (retrofit == null) {
+            retrofit = new retrofit2.Retrofit.Builder()
+                    .baseUrl(BASE_URL)
+                    .addConverterFactory(GsonConverterFactory.create())
+                    .client(client)
+                    .build();
+        }
+        return retrofit;
+    }
+```
+
+</div>
+
 
 <br>
 <br>
