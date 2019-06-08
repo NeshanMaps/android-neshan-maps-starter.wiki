@@ -604,9 +604,8 @@ done
 <div dir=ltr>
 
 ```bash
-./getPublicKey.sh neshan.org
 /C=US/CN=*.neshan.org
-Cyg7e5STKgZCwdABdPZlqO5lQWSE0KbWr624HoIUuUc=
+yYpZh6il0CwJjGkd4ZsI2jH9FuBTcjptkUAjsQ8f4d4=
 /C=PL/O=Unizeto Technologies S.A./OU=Certum Certification Authority/CN=Certum Domain Validation CA SHA2
 S4AbJNGvyS57nzJwv8sPMUML8VHSqH1vbiBftdPcErI=
 /C=PL/O=Unizeto Technologies S.A./OU=Certum Certification Authority/CN=Certum Trusted Network CA
@@ -617,7 +616,7 @@ lzasOyXRbEWkVBipZFeBVkgKjMQ0VB3cXdWSMyKYaN4=
 
 </div>
 
-رشته `Cyg7e5STKgZCwdABdPZlqO5lQWSE0KbWr624HoIUuUc=` کلید عمومی سرور neshan.org است که در ادامه از آن برای certificate pinning استفاده خواهد شد.
+رشته `yYpZh6il0CwJjGkd4ZsI2jH9FuBTcjptkUAjsQ8f4d4=` کلید عمومی سرور neshan.org است که در ادامه از آن برای certificate pinning استفاده خواهد شد.
 
 <br>
 
@@ -636,7 +635,7 @@ lzasOyXRbEWkVBipZFeBVkgKjMQ0VB3cXdWSMyKYaN4=
         // creating a CertificatePinner object and adding public key of neshan.org to it
         CertificatePinner certPinner = new CertificatePinner.Builder()
                 .add("*.neshan.org",
-                        "sha256/Cyg7e5STKgZCwdABdPZlqO5lQWSE0KbWr624HoIUuUc=")
+                        "sha256/yYpZh6il0CwJjGkd4ZsI2jH9FuBTcjptkUAjsQ8f4d4=")
                 .build();
 
         // adding the created certPinner to OkHttpClient
